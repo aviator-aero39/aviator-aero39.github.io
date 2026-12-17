@@ -1,0 +1,12 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "simple pilot logbook",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "pilot logbook",
+  "start_url": "/",
+  "theme_color": "#ffffff",
+  "id": "aero"
+}
