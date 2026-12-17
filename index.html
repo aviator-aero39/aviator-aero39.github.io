@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Logbook Pilot</title>
+<meta name="claude:search" content="Logbook pilot digital lengkap: catat penerbangan, jam PIC, SIC, malam, IFR, simulator, pendaratan, statistik per pesawat dan tahun, pencarian, edit, serta cadangan dan pemulihan data. Mirip aplikasi pilot logbook di Google Play.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b5cad">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--tx:#14202b;--mut:#6b7885;--ac:#0b5cad;--acx:#fff;--bd:#dde3e9;--red:#b3402f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1519;--card:#192229;--tx:#eaf0f5;--mut:#8d9ba7;--ac:#5aa9f0;--acx:#08213a;--bd:#2a3640;--red:#e87a68;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1519;--card:#192229;--tx:#eaf0f5;--mut:#8d9ba7;--ac:#5aa9f0;--acx:#08213a;--bd:#2a3640;--red:#e87a68;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:560px;padding:16px 16px 92px}
+h1{font-size:22px;margin:4px 0 14px}
+h2{font-size:15px;margin:18px 0 8px;color:var(--mut)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--bd);padding-bottom:env(safe-area-inset-bottom,0px);max-width:560px;margin:0 auto}
+nav button{flex:1;padding:14px 0;border:0;background:none;color:var(--mut);font-size:14px;font-weight:600}
+nav button.on{color:var(--ac)}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.g div{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:10px 12px}
+.g b{display:block;font-size:20px}
+.g span{font-size:12px;color:var(--mut)}
+.g .w{grid-column:span 2}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:16px;font-family:inherit}
+textarea{height:110px;font-size:12px}
+.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn{width:100%;margin-top:12px;padding:14px;border:0;border-radius:10px;background:var(--ac);color:var(--acx);font-weight:700;font-size:16px}
+.btn.s{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.it{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:flex-start}
+.it .t{flex:1;min-width:0;word-break:break-word}
+.it small{display:block;color:var(--mut)}
+.it b{font-size:17px}
+.x{border:0;background:none;color:var(--mut);font-size:20px;padding:0 6px}
+.x.c{color:var(--red);font-size:14px;font-weight:700}
+.empty{color:var(--mut);text-align:center;padding:24px 0}
+.er{color:var(--red);font-size:14px;margin-top:8px}
+.ok{color:var(--ac);font-size:14px;margin-top:8px}
+.row{display:flex;justify-content:space-between;padding:9px 12px;background:var(--card);border:1px solid var(--bd);border-radius:10px;margin-bottom:6px}
+.row span{color:var(--mut)}
+</style>
+</head>
+<body>
+<h1 id="h"></h1>
+<div id="v"></div>
+<nav id="n"></nav>
+<script>
+var S={f:[]},tab='log',ed=null,q='',err='',msg='',cf=null,TT={log:'Logbook Pilot',add:'Penerbangan',st:'Statistik',bk:'Cadangan'};
+try{var r=localStorage.getItem('logbook');if(r)S=JSON.parse(r)}catch(e){}
+function save(){try{localStorage.setItem('logbook',JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function pad(n){return n<10?'0'+n:''+n}
+function fmt(m){return Math.floor(m/60)+':'+pad(m%60)}
+function parse(s){s=(s||'').trim().replace(',','.');if(!s)return 0;if(s.indexOf(':')>-1){var p=s.split(':');return (parseInt(p[0],10)||0)*60+(parseInt(p[1],10)||0)}return Math.round((parseFloat(s)||0)*60)}
+function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function today(){return ds(new Date())}
+function ago(n){var d=new Date();d.setDate(d.getDate()-n);return ds(d)}
+function val(id){var e=document.getElementById(id);return e?e.value.trim():''}
+function go(k){tab=k;err='';msg='';cf=null;if(k!='add')ed=null;draw()}
+function edit(i){ed=i;tab='add';err='';draw()}
+function add(){
+ var m=parse(val('m'));
+ if(!val('d')||!val('fr')||!val('to')||m<=0){err='Isi tanggal, rute, dan waktu terbang (contoh 2:35).';draw();return}
+ var o={id:ed||Date.now(),d:val('d'),ty:val('ty'),rg:val('rg').toUpperCase(),fr:val('fr').toUpperCase(),to:val('to').toUpperCase(),m:m,nm:Math.min(parse(val('nm')),m),ifr:Math.min(parse(val('ifr')),m),role:val('ro'),dl:parseInt(val('dl'),10)||0,nl:parseInt(val('nl'),10)||0,cr:val('cr'),rm:val('rm')};
+ if(ed)S.f=S.f.map(function(x){return x.id==ed?o:x});else S.f.push(o);
+ save();err='';ed=null;tab='log';draw()}
+function del(i){if(cf!=i){cf=i;draw();return}S.f=S.f.filter(function(x){return x.id!=i});cf=null;save();draw()}
+function sum(L){var s={t:0,pic:0,sic:0,nt:0,ifr:0,ld:0,sim:0,n:0};L.forEach(function(x){if(x.role=='Simulator'){s.sim+=x.m;return}s.n++;s.t+=x.m;if(x.role=='PIC')s.pic+=x.m;if(x.role=='SIC')s.sic+=x.m;s.nt+=x.nm||0;s.ifr+=x.ifr||0;s.ld+=(x.dl||0)+(x.nl||0)});return s}
+function win(n){var l=ago(n);return sum(S.f.filter(function(x){return x.d>=l}))}
+function wc(t,n){var s=win(n);return '<div><b>'+fmt(s.t)+'</b><span>'+t+' · '+s.ld+' pendaratan</span></div>'}
+function F(){
+ var e=null;S.f.forEach(function(x){if(x.id==ed)e=x});
+ var last=S.f.length?S.f[S.f.length-1]:null;
+ var o=e||{d:today(),ty:last?last.ty:'',rg:last?last.rg:'',fr:'',to:'',m:0,nm:0,ifr:0,role:'PIC',dl:1,nl:0,cr:'',rm:''};
+ var tm=function(v){return v?fmt(v):''};
+ var I=function(id,lb,v,ph,ex){return '<div><label>'+lb+'</label><input id="'+id+'" value="'+esc(v)+'" placeholder="'+(ph||'')+'" '+(ex||'')+'></div>'};
+ var ro=['PIC','SIC','Dual','Instruktur','Simulator'].map(function(x){return '<option'+(x==o.role?' selected':'')+'>'+x+'</option>'}).join('');
+ return '<label>Tanggal</label><input id="d" type="date" value="'+o.d+'">'+
+ '<div class="r2">'+I('ty','Tipe pesawat',o.ty,'A320')+I('rg','Registrasi',o.rg,'PK-GQA')+'</div>'+
+ '<div class="r2">'+I('fr','Dari',o.fr,'CGK')+I('to','Ke',o.to,'SUB')+'</div>'+
+ '<div class="r2">'+I('m','Total waktu (j:mm)',tm(o.m),'1:45')+I('nm','Waktu malam',tm(o.nm),'0:00')+'</div>'+
+ '<div class="r2">'+I('ifr','Waktu IFR',tm(o.ifr),'0:00')+'<div><label>Peran</label><select id="ro">'+ro+'</select></div></div>'+
+ '<div class="r2">'+I('dl','Pendaratan siang',o.dl,'','type="number" inputmode="numeric"')+I('nl','Pendaratan malam',o.nl,'','type="number" inputmode="numeric"')+'</div>'+
+ I('cr','Kopilot / kru',o.cr,'Opsional')+I('rm','Catatan',o.rm,'Opsional')+
+ (err?'<div class="er">'+err+'</div>':'')+'<button class="btn" onclick="add()">'+(ed?'Simpan perubahan':'Simpan penerbangan')+'</button>'+(ed?'<button class="btn s" onclick="go(\'log\')">Batal</button>':'')}
+function grp(k){var m={};S.f.forEach(function(x){var key=k=='y'?x.d.slice(0,4):(x.ty||'Tanpa tipe').toUpperCase();if(!m[key])m[key]={t:0,n:0};m[key].t+=x.m;m[key].n++});
+ return Object.keys(m).sort().reverse().map(function(a){return '<div class="row"><b>'+esc(a)+'</b><span>'+fmt(m[a].t)+' · '+m[a].n+' penerbangan</span></div>'}).join('')||'<div class="empty">Belum ada data.</div>'}
+function csv(){var h='tanggal,tipe,registrasi,dari,ke,total,malam,ifr,peran,pendaratan_siang,pendaratan_malam,kru,catatan';
+ return h+'\n'+S.f.map(function(x){return [x.d,x.ty,x.rg,x.fr,x.to,fmt(x.m),fmt(x.nm||0),fmt(x.ifr||0),x.role,x.dl,x.nl,x.cr,x.rm].map(function(c){return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'}).join(',')}).join('\n')}
+function imp(){try{var a=JSON.parse(val('ib'));if(!Array.isArray(a))throw 0;var ok=a.filter(function(x){return x&&x.d&&x.m>0&&x.id});var m={};S.f.concat(ok).forEach(function(x){m[x.id]=x});S.f=Object.keys(m).map(function(k){return m[k]});save();msg='Berhasil memulihkan '+ok.length+' penerbangan.';err=''}catch(e){err='Data tidak valid. Tempel data cadangan lengkap.';msg=''}draw()}
+function wipe(){if(cf!='all'){cf='all';draw();return}S.f=[];cf=null;save();msg='Semua data dihapus.';draw()}
+function draw(){
+ document.getElementById('h').textContent=ed&&tab=='add'?'Ubah Penerbangan':TT[tab];
+ document.getElementById('n').innerHTML=Object.keys(TT).map(function(k){return '<button class="'+(k==tab?'on':'')+'" onclick="go(\''+k+'\')">'+(k=='add'?'+ Tambah':TT[k]=='Logbook Pilot'?'Logbook':TT[k])+'</button>'}).join('');
+ var h='';
+ if(tab=='log'){
+  var s=sum(S.f);
+  h='<div class="g"><div class="w"><b>'+fmt(s.t)+'</b><span>Total jam terbang · '+s.n+' penerbangan</span></div><div><b>'+fmt(s.pic)+'</b><span>PIC</span></div><div><b>'+fmt(s.sic)+'</b><span>SIC</span></div><div><b>'+fmt(s.nt)+'</b><span>Malam</span></div><div><b>'+fmt(s.ifr)+'</b><span>IFR</span></div><div><b>'+s.ld+'</b><span>Pendaratan</span></div><div><b>'+fmt(s.sim)+'</b><span>Simulator</span></div>'+wc('30 hari',30)+wc('90 hari',90)+wc('12 bulan',365)+'</div>';
+  h+='<input id="q" placeholder="Cari rute, pesawat, kru…" value="'+esc(q)+'" oninput="q=this.value;list()" style="margin-bottom:10px"><div id="l"></div>'}
+ if(tab=='add')h=F();
+ if(tab=='st')h='<h2>Per tipe pesawat</h2>'+grp('t')+'<h2>Per tahun</h2>'+grp('y');
+ if(tab=='bk'){
+  h='<p style="color:var(--mut);margin-top:0">Data hanya tersimpan di browser ini. Salin cadangan di bawah dan simpan di tempat aman (catatan, email ke diri sendiri).</p><label>Cadangan data (ketuk, lalu salin semua)</label><textarea readonly onclick="this.select()">'+esc(JSON.stringify(S.f))+'</textarea>'+
+  '<label>Versi CSV (untuk Excel)</label><textarea readonly onclick="this.select()">'+esc(csv())+'</textarea>'+
+  '<label>Pulihkan: tempel data cadangan di sini</label><textarea id="ib"></textarea><button class="btn" onclick="imp()">Pulihkan data</button>'+
+  (err?'<div class="er">'+err+'</div>':'')+(msg?'<div class="ok">'+msg+'</div>':'')+
+  '<button class="btn s" onclick="wipe()" style="color:var(--red)">'+(cf=='all'?'Ketuk lagi untuk hapus semua':'Hapus semua data')+'</button>'}
+ document.getElementById('v').innerHTML=h;if(tab=='log')list()}
+function list(){
+ var k=q.toLowerCase(),L=S.f.filter(function(x){return !k||[x.fr,x.to,x.ty,x.rg,x.cr,x.rm,x.d,x.role].join(' ').toLowerCase().indexOf(k)>-1}).sort(function(a,b){return a.d<b.d?1:a.d>b.d?-1:b.id-a.id});
+ document.getElementById('l').innerHTML=L.length?L.map(function(x){return '<div class="it"><div class="t" onclick="edit('+x.id+')"><b>'+esc(x.fr)+' → '+esc(x.to)+'</b><small>'+esc(x.d)+' · '+esc(x.ty)+' '+esc(x.rg)+'</small><small>'+esc(x.role)+(x.nm?' · malam '+fmt(x.nm):'')+(x.ifr?' · IFR '+fmt(x.ifr):'')+' · L '+((x.dl||0)+(x.nl||0))+(x.cr?' · '+esc(x.cr):'')+(x.rm?' · '+esc(x.rm):'')+'</small></div><b>'+fmt(x.m)+'</b>'+(cf==x.id?'<button class="x c" onclick="del('+x.id+')">Hapus?</button>':'<button class="x" onclick="del('+x.id+')">×</button>')+'</div>'}).join(''):'<div class="empty">'+(S.f.length?'Tidak ada hasil.':'Belum ada penerbangan. Tekan “+ Tambah”.')+'</div>'}
+draw();
+if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
+</script>
+</body>
+</html>
